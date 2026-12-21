@@ -7,7 +7,6 @@ const SAFE_PHONE_REGEX = /^[0-9+\-\s]+$/;
 
 interface OrderMessageInput {
   product: ProductItem;
-  lang: Lang;
   quantity: number;
   clientName: string;
   clientPhone: string;
@@ -16,45 +15,26 @@ interface OrderMessageInput {
   orderRef: string;
 }
 
-/** Builds the pre-filled WhatsApp message the customer sends to the shop. */
+/** Builds the pre-filled WhatsApp message the customer sends to the shop (always Arabic). */
 function buildOrderMessage(o: OrderMessageInput): string {
-  const isAr = o.lang === 'ar';
   const total = Math.round(o.product.priceEgp) * o.quantity;
-  const lines = isAr
-    ? [
-        'مرحباً بايك فاست 👋',
-        'أريد تأكيد هذا الطلب:',
-        '',
-        `🚲 المنتج: ${o.product.name.ar}`,
-        `💰 السعر: ${formatEgp(o.product.priceEgp, 'ar')}`,
-        `🔢 الكمية: ${o.quantity}`,
-        `💵 الإجمالي: ${formatEgp(total, 'ar')}`,
-        '',
-        '👤 بيانات العميل:',
-        `الاسم: ${o.clientName.trim()}`,
-        `الهاتف: ${o.clientPhone.trim()}`,
-        `العنوان: ${o.clientAddress.trim()}`,
-        ...(o.notes.trim() ? [`ملاحظات: ${o.notes.trim()}`] : []),
-        '',
-        `رقم الطلب: ${o.orderRef}`,
-      ]
-    : [
-        'Hello Bike Fast 👋',
-        'I want to confirm this order:',
-        '',
-        `🚲 Product: ${o.product.name.en}`,
-        `💰 Price: ${formatEgp(o.product.priceEgp, 'en')}`,
-        `🔢 Quantity: ${o.quantity}`,
-        `💵 Total: ${formatEgp(total, 'en')}`,
-        '',
-        '👤 Customer details:',
-        `Name: ${o.clientName.trim()}`,
-        `Phone: ${o.clientPhone.trim()}`,
-        `Address: ${o.clientAddress.trim()}`,
-        ...(o.notes.trim() ? [`Notes: ${o.notes.trim()}`] : []),
-        '',
-        `Order ref: ${o.orderRef}`,
-      ];
+  const lines = [
+    'مرحباً بايك فاست 👋',
+    'أريد تأكيد هذا الطلب:',
+    '',
+    `🚲 المنتج: ${o.product.name.ar}`,
+    `💰 السعر: ${formatEgp(o.product.priceEgp, 'ar')}`,
+    `🔢 الكمية: ${o.quantity}`,
+    `💵 الإجمالي: ${formatEgp(total, 'ar')}`,
+    '',
+    '👤 بيانات العميل:',
+    `الاسم: ${o.clientName.trim()}`,
+    `الهاتف: ${o.clientPhone.trim()}`,
+    `العنوان: ${o.clientAddress.trim()}`,
+    ...(o.notes.trim() ? [`ملاحظات: ${o.notes.trim()}`] : []),
+    '',
+    `رقم الطلب: ${o.orderRef}`,
+  ];
   return lines.join('\n');
 }
 
@@ -134,7 +114,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
     setSubmitting(true);
     const ref = `BF-${Date.now().toString(36).toUpperCase().slice(-6)}`;
     const link = whatsappUrl(
-      buildOrderMessage({ product, lang, quantity, clientName, clientPhone, clientAddress, notes, orderRef: ref })
+      buildOrderMessage({ product, quantity, clientName, clientPhone, clientAddress, notes, orderRef: ref })
     );
 
     // Open WhatsApp synchronously inside the click so mobile browsers don't block it.
