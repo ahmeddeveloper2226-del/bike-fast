@@ -6,4 +6,4 @@ coverage/
 .env*
 .aistudio/
 .claude/
-data/
+/data/
