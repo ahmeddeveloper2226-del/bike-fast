@@ -47,12 +47,12 @@ export interface ProductItem {
 export const SHOP_CONTACT = {
   brand: 'Bike Fast',
   logoPath: assetUrl('/assets/aistudio/bike_fast_logo_7191d493.jpg'),
-  phone: '0114493887807',
+  phone: '01144938878',
   /**
    * WhatsApp number in international format, digits only (Egypt = 20, without the leading 0).
    * Orders are sent to this number via https://wa.me — no WhatsApp/Meta API needed.
    */
-  whatsapp: '20114493887807',
+  whatsapp: '201144938878',
   mapEmbedUrl:
     'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2956.581788330717!2d30.126382300000003!3d31.150883699999998!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14f5dfa755cb1e6b%3A0x9c162852e0e0c337!2sBike%20fast!5e1!3m2!1sar!2seg!4v1797873202529!5m2!1sar!2seg',
   mapExternalUrl: 'https://www.google.com/maps/search/?api=1&query=31.1508837,30.1263823',
