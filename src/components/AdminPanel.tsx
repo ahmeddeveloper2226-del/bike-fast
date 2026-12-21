@@ -74,6 +74,7 @@ export function AdminPanel({
   const token = session?.isAdmin ? session.user?.uid ?? null : null;
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
 
   // Workspace tabs
   const [tab, setTab] = useState<'products' | 'orders'>('products');
@@ -122,13 +123,20 @@ export function AdminPanel({
     window.setTimeout(() => setNotice(null), 2600);
   };
 
-  const handleGoogleSignIn = async () => {
+  const handlePasswordLogin = async (e: FormEvent) => {
+    e.preventDefault();
     setAuthError(null);
+    if (!passwordInput) {
+      setAuthError(isAr ? 'أدخل كلمة المرور.' : 'Please enter the password.');
+      return;
+    }
     setAuthBusy(true);
     try {
-      await signInAdmin();
+      await signInAdmin(passwordInput);
+      setPasswordInput('');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Authentication failed.');
+      const msg = err instanceof Error ? err.message : 'Login failed.';
+      setAuthError(isAr && msg === 'Wrong password.' ? 'كلمة المرور غير صحيحة.' : msg);
     } finally {
       setAuthBusy(false);
     }
@@ -254,12 +262,14 @@ export function AdminPanel({
     );
   }
 
-  // Sign-in gate: only the authorized admin Google account can unlock the panel
+  // Password-only login gate
   if (!token) {
-    const signedInButNotAdmin = Boolean(session.user && !session.isAdmin);
     return (
       <div className="max-w-md mx-auto py-16 px-5" dir={isAr ? 'rtl' : 'ltr'}>
-        <div className="relative bg-[#0E1725] border border-[#243347] p-7 sm:p-8 flex flex-col gap-5">
+        <form
+          onSubmit={handlePasswordLogin}
+          className="relative bg-[#0E1725] border border-[#243347] p-7 sm:p-8 flex flex-col gap-5"
+        >
           <span className="pointer-events-none absolute -top-px -left-px h-3.5 w-3.5 border-t border-l border-[#6EB0B8]/70" />
           <span className="pointer-events-none absolute -bottom-px -right-px h-3.5 w-3.5 border-b border-r border-[#6EB0B8]/70" />
 
@@ -275,18 +285,10 @@ export function AdminPanel({
             </h1>
             <p className="mt-2 text-xs text-[#93A5BA] leading-relaxed">
               {isAr
-                ? 'سجّل الدخول بحساب جوجل المعتمد لإدارة المنتجات والطلبات.'
-                : 'Sign in with the authorized Google account to manage products and customer orders.'}
+                ? 'أدخل كلمة المرور لإدارة المنتجات والطلبات.'
+                : 'Enter the admin password to manage products and customer orders.'}
             </p>
           </div>
-
-          {signedInButNotAdmin && (
-            <div className="px-3.5 py-2.5 text-xs text-[#F5D9A8] bg-[#2A2112] border border-[#6B5428] leading-relaxed">
-              {isAr
-                ? `الحساب ${session.user?.email ?? ''} غير مصرح له بالدخول.`
-                : `${session.user?.email ?? 'This account'} is not authorized for admin access.`}
-            </div>
-          )}
 
           {authError && (
             <div className="px-3.5 py-2.5 text-xs text-[#F5B7B1] bg-[#2D1418] border border-[#6E2C36] leading-relaxed">
@@ -294,17 +296,30 @@ export function AdminPanel({
             </div>
           )}
 
+          <div>
+            <label htmlFor="admin-password" className="block text-xs text-[#93A5BA] mb-1.5">
+              {isAr ? 'كلمة المرور' : 'Password'}
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              required
+              autoFocus
+              autoComplete="current-password"
+              maxLength={128}
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="••••••"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] focus:outline-none focus:border-[#6EB0B8]"
+            />
+          </div>
+
           <button
-            type="button"
-            onClick={signedInButNotAdmin ? handleSignOut : handleGoogleSignIn}
+            type="submit"
             disabled={authBusy}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] disabled:opacity-60 text-[#071019] transition-colors cursor-pointer"
+            className="w-full px-5 py-3 text-sm font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] disabled:opacity-60 text-[#071019] transition-colors cursor-pointer"
           >
-            {authBusy
-              ? isAr ? 'جاري التحقق...' : 'Verifying...'
-              : signedInButNotAdmin
-                ? isAr ? 'تسجيل الخروج وتجربة حساب آخر' : 'Sign out & try another account'
-                : isAr ? 'تسجيل الدخول بحساب جوجل' : 'Sign in with Google'}
+            {authBusy ? (isAr ? 'جاري التحقق...' : 'Verifying...') : isAr ? 'دخول' : 'Unlock Admin Panel'}
           </button>
 
           <button
@@ -315,7 +330,7 @@ export function AdminPanel({
             <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? 'rotate-180' : ''}`} />
             <span>{isAr ? 'العودة للمعرض' : 'Back to Showroom'}</span>
           </button>
-        </div>
+        </form>
       </div>
     );
   }

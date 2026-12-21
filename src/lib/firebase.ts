@@ -1,15 +1,15 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-/* Explicitly pass firestoreDatabaseId as required by the provisioned database */
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-/** Must match the email hard-coded in firestore.rules → isAdmin(). */
-export const PRIMARY_ADMIN_EMAIL = 'ahmedmmohamed082@gmail.com';
+/**
+ * The single admin account (Firebase Email/Password). The admin only types the password;
+ * this email is filled in behind the scenes. Must match isAdmin() in firestore.rules.
+ */
+export const ADMIN_EMAIL = 'admin@bikefast.shop';

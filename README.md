@@ -10,8 +10,8 @@ deployed as a static site on GitHub Pages.
   with a ready-written message (product, quantity, total, customer name/phone/address, notes).
   The customer only taps **Send**. Uses plain `https://wa.me` links — no WhatsApp Business API,
   no Meta developer account.
-- Hidden admin panel at **`<site-url>/admin`** (no link anywhere on the site), protected by
-  Google sign-in + Firestore security rules (`firestore.rules`).
+- Hidden admin panel at **`<site-url>/admin`** (no link anywhere on the site), password-only login
+  backed by Firebase Authentication + Firestore security rules (`firestore.rules`).
 
 ## Run locally
 
@@ -34,11 +34,13 @@ Site URL: `https://<github-user>.github.io/bike-fast/` — admin: `https://<gith
 | --- | --- |
 | Shop phone / WhatsApp number | `src/data/catalog.ts` → `SHOP_CONTACT.phone` / `SHOP_CONTACT.whatsapp` (international format, digits only, e.g. `201012345678`) |
 | Built-in products | `src/data/catalog.ts` → `PRODUCTS` |
-| Admin Google account | `src/lib/firebase.ts` → `PRIMARY_ADMIN_EMAIL` and `firestore.rules` → `isAdmin()` |
+| Admin account | `src/lib/firebase.ts` → `ADMIN_EMAIL` and `firestore.rules` → `isAdmin()` |
 | Firebase project | `firebase-applet-config.json` |
 
-### Admin sign-in on GitHub Pages
+### Firebase setup (one time)
 
-Google sign-in only works on domains allowed by Firebase. In the Firebase Console for the project in
-`firebase-applet-config.json`, add `<github-user>.github.io` under
-**Authentication → Settings → Authorized domains**.
+1. **Authentication → Sign-in method →** enable **Email/Password**.
+2. **Authentication → Users → Add user:** email `admin@bikefast.shop`, password = the admin password.
+   To change the password later, use the user's menu (⋮) → Reset password, or delete and re-add the user.
+3. **Firestore Database → Create database** (production mode).
+4. **Firestore Database → Rules:** paste the contents of `firestore.rules` and click **Publish**.

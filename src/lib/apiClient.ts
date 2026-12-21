@@ -21,8 +21,8 @@ import {
   writeBatch,
   type Timestamp,
 } from 'firebase/firestore';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, db, googleProvider, PRIMARY_ADMIN_EMAIL } from './firebase';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
+import { ADMIN_EMAIL, auth, db } from './firebase';
 import { CategoryId, PRODUCTS, ProductItem, assetUrl, toStoredAssetPath } from '../data/catalog';
 
 export type AvailabilityKey = 'in_stock' | 'limited' | 'out_of_stock';
@@ -106,7 +106,7 @@ const SAFE_PHONE_REGEX = /^[0-9+\-\s]+$/;
 function friendlyError(error: unknown, fallback: string): Error {
   const message = error instanceof Error ? error.message : String(error);
   if (/permission|insufficient/i.test(message)) {
-    return new Error('Permission denied. Sign in with the authorized admin Google account.');
+    return new Error('Permission denied. Please log in to the admin panel again.');
   }
   if (/offline|network|unavailable/i.test(message)) {
     return new Error('Network error. Check your connection and try again.');
@@ -250,7 +250,7 @@ export async function recordCustomerOrder(input: OrderCreateInput): Promise<stri
 }
 
 /* ------------------------------------------------------------------ */
-/* Admin auth (Google sign-in, verified against firestore.rules)       */
+/* Admin auth (password only; the admin email is fixed)             */
 /* ------------------------------------------------------------------ */
 
 export interface AdminSession {
@@ -258,40 +258,27 @@ export interface AdminSession {
   isAdmin: boolean;
 }
 
-async function checkIsUserAdmin(user: User | null): Promise<boolean> {
-  if (!user || !user.emailVerified) return false;
-  if (user.email === PRIMARY_ADMIN_EMAIL) return true;
-  try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
-  } catch {
-    return false;
-  }
-}
-
 export function watchAdminSession(onChange: (session: AdminSession) => void): () => void {
-  return onAuthStateChanged(auth, async (user) => {
-    onChange({ user, isAdmin: await checkIsUserAdmin(user) });
+  return onAuthStateChanged(auth, (user) => {
+    onChange({ user, isAdmin: Boolean(user && user.email === ADMIN_EMAIL) });
   });
 }
 
-export async function signInAdmin(): Promise<void> {
+export async function signInAdmin(password: string): Promise<void> {
   try {
-    await signInWithPopup(auth, googleProvider);
+    await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
   } catch (error) {
     const code = (error as { code?: string })?.code || '';
-    if (code === 'auth/unauthorized-domain') {
-      throw new Error(
-        `This domain (${window.location.hostname}) is not authorized for sign-in. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
-      );
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-login-credentials') {
+      throw new Error('Wrong password.');
     }
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      throw new Error('Sign-in was cancelled.');
+    if (code === 'auth/too-many-requests') {
+      throw new Error('Too many attempts. Please wait a few minutes and try again.');
     }
-    if (code === 'auth/popup-blocked') {
-      throw new Error('The sign-in popup was blocked. Allow popups for this site and try again.');
+    if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+      throw new Error('Admin login is not set up yet: enable Email/Password sign-in in Firebase Console → Authentication.');
     }
-    throw friendlyError(error, 'Sign-in failed.');
+    throw friendlyError(error, 'Login failed.');
   }
 }
 

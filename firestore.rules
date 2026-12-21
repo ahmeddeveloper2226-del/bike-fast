@@ -25,12 +25,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn()
-        && request.auth.token.email_verified == true
-        && (
-          request.auth.token.email == 'ahmedmmohamed082@gmail.com'
-          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        );
+      // Single password-only admin account (Firebase Email/Password).
+      // Must match ADMIN_EMAIL in src/lib/firebase.ts.
+      return isSignedIn() && request.auth.token.email == 'admin@bikefast.shop';
     }
 
     function isValidImageUrl(url) {
