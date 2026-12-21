@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A bicycle or cycling accessory displayed in the Bike Fast showroom and managed by the admin.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["bikes", "accessories"],
+          "description": "Primary showroom category."
+        },
+        "subCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Sub-category filter slug (e.g. road, mountain, city, braking, safety, lighting)."
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Product display name in English."
+        },
+        "nameAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Product display name in Arabic."
+        },
+        "priceEgp": {
+          "type": "number",
+          "description": "Product price in Egyptian Pounds (EGP)."
+        },
+        "descriptionEn": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200,
+          "description": "Product description in English."
+        },
+        "descriptionAr": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200,
+          "description": "Product description in Arabic."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "HTTPS/HTTP or local asset path for the product image."
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["in_stock", "limited", "out_of_stock"],
+          "description": "Showroom stock status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when product was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when product was last updated."
+        }
+      },
+      "required": [
+        "category",
+        "subCategory",
+        "nameEn",
+        "nameAr",
+        "priceEgp",
+        "descriptionEn",
+        "descriptionAr",
+        "imageUrl",
+        "availability",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order request containing selected product snapshot and private client contact details.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifier of the ordered product."
+        },
+        "productNameEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Snapshot of ordered product name in English."
+        },
+        "productNameAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Snapshot of ordered product name in Arabic."
+        },
+        "unitPriceEgp": {
+          "type": "number",
+          "description": "Unit price in EGP at order time."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Requested quantity between 1 and 20."
+        },
+        "totalPriceEgp": {
+          "type": "number",
+          "description": "Computed total price (unitPriceEgp * quantity)."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Customer full name."
+        },
+        "clientPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]+$",
+          "description": "Customer phone number."
+        },
+        "clientAddress": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300,
+          "description": "Customer city or delivery address."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional customer order notes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "completed", "cancelled"],
+          "description": "Order fulfillment status managed by admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was last updated."
+        }
+      },
+      "required": [
+        "productId",
+        "productNameEn",
+        "productNameAr",
+        "unitPriceEgp",
+        "quantity",
+        "totalPriceEgp",
+        "clientName",
+        "clientPhone",
+        "clientAddress",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Bike Fast administrator document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified administrator email."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable Bike Fast showroom catalog; writable only by verified admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer order submissions containing private client PII; readable, updatable, and deletable strictly by verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "RBAC admin allowlist documents; accessible only to verified admins."
+    }
+  }
+}

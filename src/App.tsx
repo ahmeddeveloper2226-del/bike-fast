@@ -1,0 +1,535 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowRight, RotateCcw, ArrowUpRight } from 'lucide-react';
+import {
+  CATEGORY_IMAGES,
+  CategoryId,
+  Lang,
+  PRODUCTS,
+  ProductItem,
+  SHOP_CONTACT,
+  UI_COPY,
+  formatEgp,
+} from './data/catalog';
+import { BikeFastCompactMark } from './components/BikeFastLogo';
+import { OpeningIntro } from './components/OpeningIntro';
+import { ContactRail } from './components/ContactRail';
+import { ProductModal } from './components/ProductModal';
+import { MapModal } from './components/MapModal';
+import { ArmorLockVectorArt, LedLightVectorArt } from './components/AccessoryVectorArt';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+const LANG_STORAGE_KEY = 'bikefast_lang';
+
+function readInitialLang(): Lang {
+  try {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    return saved === 'ar' ? 'ar' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+// Admin is code-split so shoppers never download it, and it is only reachable at <site>/admin.
+const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
+
+const BASE_PATH = import.meta.env.BASE_URL; // e.g. "/bike-fast/" on GitHub Pages
+
+/** Path relative to the deploy base, always starting with "/". */
+function relativePath(): string {
+  const path = window.location.pathname;
+  const rel = path.toLowerCase().startsWith(BASE_PATH.toLowerCase()) ? path.slice(BASE_PATH.length) : path.replace(/^\//, '');
+  return `/${rel}`;
+}
+
+function isAdminPathRoute(): boolean {
+  return /^\/admin\/?$/i.test(relativePath());
+}
+
+function setRobotsNoIndex(enabled: boolean) {
+  let tag = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (enabled) {
+    if (!tag) {
+      tag = document.createElement('meta');
+      tag.name = 'robots';
+      document.head.appendChild(tag);
+    }
+    tag.content = 'noindex, nofollow';
+  } else if (tag) {
+    tag.remove();
+  }
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>(readInitialLang);
+  // Private hidden route: only opens when the URL path ends with /admin (no visible link for shoppers)
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminPathRoute);
+  const [showIntro, setShowIntro] = useState<boolean>(() => !isAdminPathRoute());
+  const [introKey, setIntroKey] = useState(0);
+  const [activeCategory, setActiveCategory] = useState<CategoryId>('bikes');
+  const [activeSubFilter, setActiveSubFilter] = useState<string>('all');
+  const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
+  const [mapExpanded, setMapExpanded] = useState(false);
+  const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
+  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(PRODUCTS);
+
+  const t = UI_COPY[lang];
+
+  useEffect(() => {
+    // Unknown paths (e.g. a mistyped link served via 404.html) fall back to the showroom URL.
+    if (!isAdminPathRoute() && relativePath() !== '/' && relativePath() !== '/index.html') {
+      window.history.replaceState(null, '', `${BASE_PATH}${window.location.search}${window.location.hash}`);
+    }
+    const onPopState = () => {
+      const adminOpen = isAdminPathRoute();
+      setIsAdminRoute(adminOpen);
+      if (adminOpen) setShowIntro(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    setRobotsNoIndex(isAdminRoute);
+    document.title = isAdminRoute ? 'Admin — Bike Fast' : 'Bike Fast — Bicycles & Accessories Showroom';
+  }, [isAdminRoute]);
+
+  const loadProducts = useCallback(async () => {
+    try {
+      const { fetchProducts } = await import('./lib/apiClient');
+      const items = await fetchProducts();
+      if (items.length > 0) setCatalogProducts(items);
+    } catch {
+      // Keep starter showcase items if API is temporarily unreachable
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [lang]);
+
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+  }, []);
+
+  const exitAdminToShowroom = () => {
+    if (isAdminPathRoute()) window.history.pushState(null, '', BASE_PATH);
+    setIsAdminRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleReplayIntro = () => {
+    if (isAdminRoute) exitAdminToShowroom();
+    setIntroKey((k) => k + 1);
+    setShowIntro(true);
+  };
+
+  const toggleLang = () => {
+    setLang((prev) => (prev === 'en' ? 'ar' : 'en'));
+  };
+
+  const selectCategoryAndScroll = (category: CategoryId) => {
+    if (isAdminRoute) exitAdminToShowroom();
+    setActiveCategory(category);
+    setActiveSubFilter('all');
+    window.setTimeout(() => {
+      const el = document.getElementById('showcase');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 30);
+  };
+
+  const subFilters = useMemo(() => {
+    const items = catalogProducts.filter((p) => p.category === activeCategory);
+    const seen = new Map<string, string>();
+    for (const item of items) {
+      if (!seen.has(item.subCategory)) {
+        seen.set(item.subCategory, item.subCategoryLabel[lang]);
+      }
+    }
+    return [
+      { id: 'all', label: t.filterAll },
+      ...Array.from(seen.entries()).map(([id, label]) => ({ id, label })),
+    ];
+  }, [catalogProducts, activeCategory, lang, t.filterAll]);
+
+  const visibleProducts = useMemo(() => {
+    return catalogProducts.filter(
+      (p) =>
+        p.category === activeCategory &&
+        (activeSubFilter === 'all' || p.subCategory === activeSubFilter)
+    );
+  }, [catalogProducts, activeCategory, activeSubFilter]);
+
+  const handleImageError = (key: string) => {
+    setImgErrors((prev) => ({ ...prev, [key]: true }));
+  };
+
+  return (
+    <ErrorBoundary>
+      <div id="top" className="min-h-screen carbon-surface text-[#E6EDF5] flex flex-col">
+        {/* Signature Opening Animation: BIKE FAST from right + spinning realistic brake disc rotor from left */}
+        {showIntro && !isAdminRoute && (
+          <OpeningIntro key={introKey} onComplete={handleIntroComplete} lang={lang} />
+        )}
+
+        {/* Clean 3-Zone Top Bar — zero Admin tab or link visible to shoppers */}
+        <header
+          dir="ltr"
+          className="sticky top-0 z-40 h-16 border-b border-[#1E2E42] bg-[#0A111C]/90 backdrop-blur-md"
+        >
+          <div className="max-w-[1440px] mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-8">
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                exitAdminToShowroom();
+              }}
+              className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EB0B8]"
+              aria-label="Bike Fast Home"
+            >
+              <BikeFastCompactMark className="h-9 sm:h-10 w-auto" />
+            </a>
+
+            <nav className="hidden sm:flex items-center gap-7 text-sm font-medium text-[#9FB0C4]">
+              <button
+                type="button"
+                onClick={exitAdminToShowroom}
+                className="hover:text-[#E6EDF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 border-b border-transparent"
+              >
+                {t.navHome}
+              </button>
+              <button
+                type="button"
+                onClick={() => selectCategoryAndScroll('bikes')}
+                className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 ${
+                  !isAdminRoute && activeCategory === 'bikes'
+                    ? 'text-[#E6EDF5] border-b border-[#6EB0B8]'
+                    : 'hover:text-[#E6EDF5] border-b border-transparent'
+                }`}
+              >
+                {t.navBikes}
+              </button>
+              <button
+                type="button"
+                onClick={() => selectCategoryAndScroll('accessories')}
+                className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 ${
+                  !isAdminRoute && activeCategory === 'accessories'
+                    ? 'text-[#E6EDF5] border-b border-[#6EB0B8]'
+                    : 'hover:text-[#E6EDF5] border-b border-transparent'
+                }`}
+              >
+                {t.navAccessories}
+              </button>
+            </nav>
+
+            <div className="flex items-center shrink-0">
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="px-4 py-2 text-xs font-semibold tracking-wide text-[#E6EDF5] bg-[#132033] hover:bg-[#192A42] border border-[#2C3F56] hover:border-[#6EB0B8]/70 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {t.langSwitch}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {isAdminRoute ? (
+          <main className="flex-1 w-full">
+            <Suspense
+              fallback={
+                <div className="max-w-md mx-auto py-24 px-5 text-center text-sm text-[#93A5BA]">
+                  {lang === 'ar' ? 'جاري تحميل لوحة التحكم...' : 'Loading admin access...'}
+                </div>
+              }
+            >
+              <AdminPanel
+                lang={lang}
+                products={catalogProducts}
+                onProductsChanged={loadProducts}
+                onBackToShowroom={exitAdminToShowroom}
+              />
+            </Suspense>
+          </main>
+        ) : (
+          <main
+            dir="ltr"
+            className="flex-1 w-full max-w-[1440px] mx-auto px-5 sm:px-8 py-8 sm:py-10 flex flex-col lg:flex-row gap-8 xl:gap-10 items-start"
+          >
+            <div
+              dir={lang === 'ar' ? 'rtl' : 'ltr'}
+              className="w-full flex-1 min-w-0 flex flex-col gap-12 sm:gap-14"
+            >
+              <section aria-label="Bike Fast Categories">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+                  <div className="max-w-2xl">
+                    <h1
+                      className="text-balance font-bold tracking-tight text-[#E6EDF5] leading-[1.06]"
+                      style={{
+                        fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)',
+                        fontSize: lang === 'ar' ? 'clamp(2rem, 3.6vw, 3rem)' : 'clamp(2.4rem, 4.4vw, 3.85rem)',
+                      }}
+                    >
+                      {t.heroHeadline}
+                    </h1>
+                    <p className="mt-3 text-sm sm:text-base text-[#93A5BA] leading-relaxed max-w-xl">
+                      {t.heroSub}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleReplayIntro}
+                    className="inline-flex items-center gap-2 self-start sm:self-end text-xs font-medium text-[#93A5BA] hover:text-[#8CC9D0] transition-colors cursor-pointer whitespace-nowrap shrink-0 pb-1"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{t.replayIntro}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+                  {(['bikes', 'accessories'] as CategoryId[]).map((cat) => {
+                    const isSelected = activeCategory === cat;
+                    const title = cat === 'bikes' ? t.catBikesTitle : t.catAccTitle;
+                    const desc = cat === 'bikes' ? t.catBikesDesc : t.catAccDesc;
+                    const action = cat === 'bikes' ? t.catBikesAction : t.catAccAction;
+                    const imgSrc = CATEGORY_IMAGES[cat];
+
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => selectCategoryAndScroll(cat)}
+                        className={`group relative text-start aspect-[4/3] w-full overflow-hidden border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EB0B8] ${
+                          isSelected
+                            ? 'border-[#6EB0B8]/80 bg-[#121F31]'
+                            : 'border-[#243347] hover:border-[#4B637E] bg-[#101A29]'
+                        }`}
+                      >
+                        {!imgErrors[`cat-${cat}`] ? (
+                          <img
+                            src={imgSrc}
+                            alt={title}
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() => handleImageError(`cat-${cat}`)}
+                            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-[#16263A] to-[#0A111C]" />
+                        )}
+
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#070D16]/94 via-[#070D16]/40 to-transparent" />
+
+                        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 lg:p-7 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                          <div>
+                            <p className="text-xs text-[#9FB4C9] tracking-wide mb-1.5">{desc}</p>
+                            <h2
+                              className="text-3xl sm:text-4xl font-bold text-[#F0F5FA] tracking-tight leading-none"
+                              style={{ fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)' }}
+                            >
+                              {title}
+                            </h2>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 pb-1 ${
+                              isSelected ? 'text-[#8CC9D0]' : 'text-[#E6EDF5] group-hover:text-[#8CC9D0]'
+                            }`}
+                          >
+                            <span>{action}</span>
+                            <ArrowRight
+                              className={`w-4 h-4 transition-transform duration-200 ${
+                                lang === 'ar' ? 'rotate-180 group-hover:-translate-x-1' : 'group-hover:translate-x-1'
+                              }`}
+                            />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section id="showcase" className="scroll-mt-24 pt-2 border-t border-[#1D2B3E]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 mb-7">
+                  <div className="flex items-baseline gap-3">
+                    <h2
+                      className="text-2xl sm:text-3xl font-bold text-[#E6EDF5] tracking-tight"
+                      style={{ fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)' }}
+                    >
+                      {activeCategory === 'bikes' ? t.catalogBikesHeading : t.catalogAccHeading}
+                    </h2>
+                    <span className="text-xs text-[#687D96] tabular-nums">
+                      ({visibleProducts.length})
+                    </span>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-1 p-1 bg-[#0E1725] border border-[#1E2E42] self-start sm:self-auto overflow-x-auto max-w-full"
+                    role="tablist"
+                    aria-label="Filter items"
+                  >
+                    {subFilters.map((f) => {
+                      const active = activeSubFilter === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setActiveSubFilter(f.id)}
+                          className={`px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            active
+                              ? 'bg-[#6EB0B8] text-[#071019] font-semibold'
+                              : 'text-[#93A5BA] hover:text-[#E6EDF5]'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                  {visibleProducts.map((product) => (
+                    <article
+                      key={product.id}
+                      onClick={() => setSelectedProduct(product)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedProduct(product);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${product.name[lang]} — ${t.quickView}`}
+                      className="group flex flex-col bg-[#101927] border border-[#223246] hover:border-[#6EB0B8]/65 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(110,176,184,0.45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EB0B8]"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0A111C] border-b border-[#1D2B3E]">
+                        {product.image && !imgErrors[product.id] ? (
+                          <img
+                            src={product.image}
+                            alt={product.name[lang]}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() => handleImageError(product.id)}
+                            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                          />
+                        ) : product.vectorArt === 'light' ? (
+                          <LedLightVectorArt className="transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+                        ) : (
+                          <ArmorLockVectorArt className="transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+                        )}
+                      </div>
+
+                      <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 text-xs text-[#93A5BA] mb-2">
+                            <span>{product.subCategoryLabel[lang]}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{product.availability[lang]}</span>
+                          </div>
+                          <h3
+                            className="text-xl font-semibold text-[#E6EDF5] group-hover:text-[#98D4DA] transition-colors tracking-tight"
+                            style={{
+                              fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)',
+                              fontSize: lang === 'ar' ? '1.2rem' : '1.45rem',
+                            }}
+                          >
+                            {product.name[lang]}
+                          </h3>
+                          <p className="mt-1 text-xs sm:text-sm text-[#8A9EB5]">
+                            {product.quickSpecs[lang]}
+                          </p>
+                        </div>
+
+                        <div className="pt-3.5 border-t border-[#1D2B3E] flex items-center justify-between gap-4">
+                          <span className="text-base font-semibold text-[#E6EDF5] tabular-nums">
+                            {formatEgp(product.priceEgp, lang)}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6EB0B8] group-hover:text-[#98D4DA] transition-colors whitespace-nowrap shrink-0">
+                            <span>{t.quickView}</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            <ContactRail lang={lang} onExpandMap={() => setMapExpanded(true)} />
+          </main>
+        )}
+
+        {/* Quiet Minimal Footer — zero Admin link visible */}
+        <footer
+          dir={lang === 'ar' ? 'rtl' : 'ltr'}
+          className="mt-8 border-t border-[#1B283A] bg-[#080E17]"
+        >
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <img
+                src={SHOP_CONTACT.logoPath}
+                alt="Bike Fast"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="h-9 w-9 object-cover border border-[#26374D]"
+              />
+              <span className="text-xs text-[#8A9EB5]">
+                © {new Date().getFullYear()} {t.footerCopy}
+              </span>
+            </div>
+            <div className="flex items-center gap-6 text-xs text-[#93A5BA]">
+              <button
+                type="button"
+                onClick={() => selectCategoryAndScroll('bikes')}
+                className="hover:text-[#E6EDF5] transition-colors cursor-pointer"
+              >
+                {t.navBikes}
+              </button>
+              <button
+                type="button"
+                onClick={() => selectCategoryAndScroll('accessories')}
+                className="hover:text-[#E6EDF5] transition-colors cursor-pointer"
+              >
+                {t.navAccessories}
+              </button>
+              <button
+                type="button"
+                onClick={handleReplayIntro}
+                className="hover:text-[#8CC9D0] transition-colors cursor-pointer"
+              >
+                {t.replayIntro}
+              </button>
+            </div>
+          </div>
+        </footer>
+
+        <ProductModal
+          product={selectedProduct}
+          lang={lang}
+          onClose={() => setSelectedProduct(null)}
+          onViewLocation={() => setMapExpanded(true)}
+        />
+
+        <MapModal open={mapExpanded} lang={lang} onClose={() => setMapExpanded(false)} />
+      </div>
+    </ErrorBoundary>
+  );
+}
