@@ -150,7 +150,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#050910]/82 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-[#050910]/82 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -158,71 +158,71 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
       dir={isAr ? 'rtl' : 'ltr'}
     >
       <div
-        className="anim-modal-in relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[#0F1826] border border-[#2C3F56] shadow-2xl"
+        className="anim-modal-in relative w-full max-w-4xl max-h-[94dvh] lg:max-h-[92vh] overflow-y-auto bg-[#0F1826] border border-[#2C3F56] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
-          className={`absolute top-4 z-20 flex h-9 w-9 items-center justify-center bg-[#0A111C]/88 border border-[#2C3F56] text-[#9FB0C4] hover:text-white hover:border-[#6EB0B8]/70 transition-colors cursor-pointer ${
-            isAr ? 'left-4' : 'right-4'
+          className={`absolute top-2 lg:top-4 z-20 flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center bg-[#0A111C]/88 border border-[#2C3F56] text-[#9FB0C4] hover:text-white hover:border-[#6EB0B8]/70 transition-colors cursor-pointer ${
+            isAr ? 'left-2 lg:left-4' : 'right-2 lg:right-4'
           }`}
           aria-label={t.close}
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
+        <div className="grid grid-cols-12 items-stretch">
           {/* Image / Visual Stage */}
-          <div className="md:col-span-5 bg-[#0A111C] min-h-[240px] md:min-h-full relative overflow-hidden">
+          <div className="col-span-4 md:col-span-5 bg-[#0A111C] min-h-full relative overflow-hidden">
             {product.image ? (
               <img
                 src={product.image}
                 alt={product.name[lang]}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover aspect-[4/3] md:aspect-auto"
+                className="absolute inset-0 w-full h-full object-cover"
               />
             ) : product.vectorArt === 'light' ? (
-              <LedLightVectorArt className="aspect-[4/3] md:aspect-auto min-h-[260px]" />
+              <LedLightVectorArt className="!absolute inset-0" />
             ) : (
-              <ArmorLockVectorArt className="aspect-[4/3] md:aspect-auto min-h-[260px]" />
+              <ArmorLockVectorArt className="!absolute inset-0" />
             )}
           </div>
 
           {/* Right Panel: Specs | Customer Order Form | Confirmation */}
-          <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="col-span-8 md:col-span-7 min-w-0 p-3 sm:p-6 lg:p-8 flex flex-col justify-between gap-4 lg:gap-6">
             {mode === 'specs' && (
               <>
                 <div>
-                  <div className="flex items-center gap-2 text-xs text-[#93A5BA] mb-2">
+                  <div className="flex items-center flex-wrap gap-x-1.5 lg:gap-x-2 text-[10px] sm:text-xs text-[#93A5BA] mb-1.5 lg:mb-2 pe-9">
                     <span>{product.subCategoryLabel[lang]}</span>
                     <span aria-hidden="true">·</span>
                     <span>{product.availability[lang]}</span>
                   </div>
 
                   <h3
-                    className="text-2xl sm:text-3xl font-bold text-[#E6EDF5] tracking-tight leading-tight"
+                    className="text-xl sm:text-3xl font-bold text-[#E6EDF5] tracking-tight leading-tight"
                     style={{ fontFamily: isAr ? 'var(--font-arabic)' : 'var(--font-display)' }}
                   >
                     {product.name[lang]}
                   </h3>
-                  <p className="text-sm text-[#8CC9D0] mt-1">{product.tagline[lang]}</p>
+                  <p className="text-xs sm:text-sm text-[#8CC9D0] mt-1">{product.tagline[lang]}</p>
 
-                  <div className="mt-4 pb-4 border-b border-[#203044] text-2xl font-semibold text-[#E6EDF5] tabular-nums">
+                  <div className="mt-2.5 pb-2.5 lg:mt-4 lg:pb-4 border-b border-[#203044] text-lg sm:text-2xl font-semibold text-[#E6EDF5] tabular-nums">
                     {formatEgp(product.priceEgp, lang)}
                   </div>
 
-                  <p className="mt-4 text-sm leading-relaxed text-[#A8B9CC]">
+                  <p className="mt-2.5 lg:mt-4 text-xs sm:text-sm leading-relaxed text-[#A8B9CC]">
                     {product.description[lang]}
                   </p>
 
-                  <div className="mt-6">
-                    <h4 className="text-xs font-semibold text-[#93A5BA] tracking-wide mb-3">
+                  <div className="mt-3.5 lg:mt-6">
+                    <h4 className="text-xs font-semibold text-[#93A5BA] tracking-wide mb-2 lg:mb-3">
                       {t.specsTitle}
                     </h4>
                     <dl className="divide-y divide-[#1D2B3E] border-t border-b border-[#1D2B3E]">
                       {product.specs.map((spec, idx) => (
-                        <div key={idx} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+                        <div key={idx} className="flex items-center justify-between gap-2 lg:gap-4 py-1.5 lg:py-2.5 text-[11px] sm:text-sm">
                           <dt className="text-[#8A9EB5] shrink-0">{spec.label[lang]}</dt>
                           <dd className="text-[#E6EDF5] font-medium text-end tabular-nums">
                             {spec.value[lang]}
@@ -233,18 +233,18 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-2 lg:gap-3 lg:pt-2">
                   <button
                     type="button"
                     onClick={() => setMode('order')}
-                    className="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] text-[#071019] transition-colors cursor-pointer whitespace-nowrap"
+                    className="basis-full sm:basis-auto flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] text-[#071019] transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span>{isAr ? 'اطلب الآن' : 'Order Now'}</span>
                   </button>
                   <a
                     href={`tel:${SHOP_CONTACT.phone}`}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-[#E6EDF5] border border-[#2C3F56] hover:border-[#6EB0B8]/70 bg-[#121E30] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center flex-1 sm:flex-none justify-center gap-1.5 lg:gap-2 px-2 sm:px-4 py-2.5 lg:py-3 text-xs sm:text-sm font-medium text-[#E6EDF5] border border-[#2C3F56] hover:border-[#6EB0B8]/70 bg-[#121E30] transition-colors whitespace-nowrap"
                   >
                     <Phone className="w-4 h-4 shrink-0 text-[#6EB0B8]" />
                     <span>{t.call}</span>
@@ -255,7 +255,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                       onClose();
                       onViewLocation();
                     }}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-[#E6EDF5] border border-[#2C3F56] hover:border-[#6EB0B8]/70 bg-[#121E30] transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center flex-1 sm:flex-none justify-center gap-1.5 lg:gap-2 px-2 sm:px-4 py-2.5 lg:py-3 text-xs sm:text-sm font-medium text-[#E6EDF5] border border-[#2C3F56] hover:border-[#6EB0B8]/70 bg-[#121E30] transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <MapPin className="w-4 h-4 shrink-0 text-[#6EB0B8]" />
                     <span>{t.fieldLocation}</span>
@@ -265,7 +265,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
             )}
 
             {mode === 'order' && (
-              <form onSubmit={handleSubmitOrder} className="flex flex-col gap-4">
+              <form onSubmit={handleSubmitOrder} className="flex flex-col gap-3 lg:gap-4">
                 <div>
                   <button
                     type="button"
@@ -276,7 +276,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                     <span>{isAr ? 'العودة للمواصفات' : 'Back to Specs'}</span>
                   </button>
                   <h3
-                    className="text-2xl font-bold text-[#E6EDF5]"
+                    className="text-xl sm:text-2xl font-bold text-[#E6EDF5]"
                     style={{ fontFamily: isAr ? 'var(--font-arabic)' : 'var(--font-display)' }}
                   >
                     {isAr ? 'إرسال طلب شراء' : 'Place an Order'}
@@ -305,7 +305,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                       placeholder={isAr ? 'أحمد محمد' : 'Your full name'}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8]"
+                      className="w-full px-3.5 py-2 lg:py-2.5 text-base sm:text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8]"
                     />
                   </div>
                   <div>
@@ -321,7 +321,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
                       placeholder="01XXXXXXXXX"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8]"
+                      className="w-full px-3.5 py-2 lg:py-2.5 text-base sm:text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8]"
                     />
                   </div>
                 </div>
@@ -338,11 +338,11 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                     value={clientAddress}
                     onChange={(e) => setClientAddress(e.target.value)}
                     placeholder={isAr ? 'العنوان بالتفصيل' : 'Street, area, city'}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8]"
+                    className="w-full px-3.5 py-2 lg:py-2.5 text-base sm:text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8]"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3.5 items-end">
                   <div>
                     <label className="block text-xs text-[#93A5BA] mb-1.5">
                       {isAr ? 'الكمية' : 'Quantity'}
@@ -387,7 +387,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={isAr ? 'مقاس الإطار أو موعد التوصيل المفضل' : 'Preferred size, color, or pickup time'}
-                    className="w-full px-3.5 py-2 text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8] resize-none"
+                    className="w-full px-3.5 py-2 text-base sm:text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] placeholder:text-[#556A82] focus:outline-none focus:border-[#6EB0B8] resize-none"
                   />
                 </div>
 
@@ -417,7 +417,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                   <CheckCircle2 className="w-7 h-7" />
                 </span>
                 <h3
-                  className="text-2xl font-bold text-[#E6EDF5]"
+                  className="text-xl sm:text-2xl font-bold text-[#E6EDF5]"
                   style={{ fontFamily: isAr ? 'var(--font-arabic)' : 'var(--font-display)' }}
                 >
                   {isAr ? 'طلبك جاهز في واتساب' : 'Your Order Is Ready in WhatsApp'}
