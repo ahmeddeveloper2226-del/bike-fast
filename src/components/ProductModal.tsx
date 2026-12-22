@@ -150,7 +150,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-[#050910]/82 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#050910]/82 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -174,7 +174,11 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
 
         <div className="grid grid-cols-12 items-stretch">
           {/* Image / Visual Stage */}
-          <div className="col-span-4 md:col-span-5 bg-[#0A111C] min-h-full relative overflow-hidden">
+          <div
+            className={`col-span-12 sm:col-span-5 bg-[#0A111C] relative overflow-hidden sm:aspect-auto sm:h-auto sm:min-h-full ${
+              mode === 'specs' ? 'aspect-[16/10]' : 'h-24'
+            }`}
+          >
             {product.image ? (
               <img
                 src={product.image}
@@ -190,29 +194,29 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
           </div>
 
           {/* Right Panel: Specs | Customer Order Form | Confirmation */}
-          <div className="col-span-8 md:col-span-7 min-w-0 p-3 sm:p-6 lg:p-8 flex flex-col justify-between gap-4 lg:gap-6">
+          <div className="col-span-12 sm:col-span-7 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col justify-between gap-4 lg:gap-6">
             {mode === 'specs' && (
               <>
                 <div>
-                  <div className="flex items-center flex-wrap gap-x-1.5 lg:gap-x-2 text-[10px] sm:text-xs text-[#93A5BA] mb-1.5 lg:mb-2 pe-9">
+                  <div className="flex items-center flex-wrap gap-x-1.5 lg:gap-x-2 text-xs text-[#93A5BA] mb-1.5 lg:mb-2 sm:pe-9">
                     <span>{product.subCategoryLabel[lang]}</span>
                     <span aria-hidden="true">·</span>
                     <span>{product.availability[lang]}</span>
                   </div>
 
                   <h3
-                    className="text-xl sm:text-3xl font-bold text-[#E6EDF5] tracking-tight leading-tight"
+                    className="text-2xl sm:text-3xl font-bold text-[#E6EDF5] tracking-tight leading-tight"
                     style={{ fontFamily: isAr ? 'var(--font-arabic)' : 'var(--font-display)' }}
                   >
                     {product.name[lang]}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#8CC9D0] mt-1">{product.tagline[lang]}</p>
 
-                  <div className="mt-2.5 pb-2.5 lg:mt-4 lg:pb-4 border-b border-[#203044] text-lg sm:text-2xl font-semibold text-[#E6EDF5] tabular-nums">
+                  <div className="mt-2.5 pb-2.5 lg:mt-4 lg:pb-4 border-b border-[#203044] text-xl sm:text-2xl font-semibold text-[#E6EDF5] tabular-nums">
                     {formatEgp(product.priceEgp, lang)}
                   </div>
 
-                  <p className="mt-2.5 lg:mt-4 text-xs sm:text-sm leading-relaxed text-[#A8B9CC]">
+                  <p className="mt-2.5 lg:mt-4 text-[13px] sm:text-sm leading-relaxed text-[#A8B9CC]">
                     {product.description[lang]}
                   </p>
 
@@ -222,7 +226,7 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
                     </h4>
                     <dl className="divide-y divide-[#1D2B3E] border-t border-b border-[#1D2B3E]">
                       {product.specs.map((spec, idx) => (
-                        <div key={idx} className="flex items-center justify-between gap-2 lg:gap-4 py-1.5 lg:py-2.5 text-[11px] sm:text-sm">
+                        <div key={idx} className="flex items-center justify-between gap-2 lg:gap-4 py-2 lg:py-2.5 text-[13px] sm:text-sm">
                           <dt className="text-[#8A9EB5] shrink-0">{spec.label[lang]}</dt>
                           <dd className="text-[#E6EDF5] font-medium text-end tabular-nums">
                             {spec.value[lang]}

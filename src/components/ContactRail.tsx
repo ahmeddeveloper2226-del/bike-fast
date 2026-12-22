@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   MapPin,
   Phone,
@@ -8,6 +8,7 @@ import {
   Copy,
   Check,
   Maximize2,
+  MessageCircle,
 } from 'lucide-react';
 import { Lang, SHOP_CONTACT, UI_COPY } from '../data/catalog';
 
@@ -24,11 +25,66 @@ function TikTokIcon({ className }: { className?: string }) {
   );
 }
 
+const DOCK_ITEM =
+  'flex h-[52px] w-full flex-col items-center justify-center gap-1 text-[#8CC9D0] active:bg-[#6EB0B8]/15 transition-colors cursor-pointer';
+
+function DockLabel({ children }: { children: ReactNode }) {
+  return <span className="text-[9px] leading-none font-medium text-[#A8B9CC]">{children}</span>;
+}
+
+/** Phones only: the same contact fields as one slim strip of icons beside the products. */
+function ContactDock({ lang, onExpandMap }: ContactRailProps) {
+  const t = UI_COPY[lang];
+  const links = [
+    { href: `https://wa.me/${SHOP_CONTACT.whatsapp}`, label: 'WhatsApp', icon: <MessageCircle className="w-[18px] h-[18px]" /> },
+    { href: SHOP_CONTACT.instagram.url, label: t.fieldInstagram, icon: <Instagram className="w-[18px] h-[18px]" /> },
+    { href: SHOP_CONTACT.facebook.url, label: t.fieldFacebook, icon: <Facebook className="w-[18px] h-[18px]" /> },
+    { href: SHOP_CONTACT.tiktok.url, label: t.fieldTiktok, icon: <TikTokIcon className="w-[18px] h-[18px]" /> },
+  ];
+
+  return (
+    <aside
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      aria-label={t.railTitle}
+      className="md:hidden w-[52px] shrink-0 sticky top-[68px] self-start"
+    >
+      <div className="relative bg-[#0E1725] border border-[#243347] divide-y divide-[#1E2E42]">
+        <span className="pointer-events-none absolute -top-px -left-px h-2.5 w-2.5 border-t border-l border-[#6EB0B8]/70" />
+        <span className="pointer-events-none absolute -bottom-px -right-px h-2.5 w-2.5 !border-b border-r !border-[#6EB0B8]/70" />
+        <button type="button" onClick={onExpandMap} className={DOCK_ITEM}>
+          <MapPin className="w-[18px] h-[18px]" />
+          <DockLabel>{t.fieldLocation}</DockLabel>
+        </button>
+        <a href={`tel:${SHOP_CONTACT.phone}`} className={DOCK_ITEM}>
+          <Phone className="w-[18px] h-[18px]" />
+          <DockLabel>{t.call}</DockLabel>
+        </a>
+        {links.map((l) => (
+          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={DOCK_ITEM}>
+            {l.icon}
+            <DockLabel>{l.label}</DockLabel>
+          </a>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+/** Slim icon strip on phones, full contact panel from tablet size up. */
+export function ContactRail(props: ContactRailProps) {
+  return (
+    <>
+      <ContactDock {...props} />
+      <ContactPanel {...props} />
+    </>
+  );
+}
+
 /**
  * Right-side rail with all five requested fields in the original stacked design,
  * fitted with its own dedicated vertical up-and-down scrollbar independent of the page.
  */
-export function ContactRail({ lang, onExpandMap }: ContactRailProps) {
+function ContactPanel({ lang, onExpandMap }: ContactRailProps) {
   const t = UI_COPY[lang];
   const [copied, setCopied] = useState(false);
 
@@ -51,7 +107,7 @@ export function ContactRail({ lang, onExpandMap }: ContactRailProps) {
     <aside
       id="contact-rail"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="w-[max(29vw,106px)] lg:w-[342px] xl:w-[366px] shrink-0 sticky top-[66px] lg:top-[84px] self-start"
+      className="hidden md:block w-[29vw] lg:w-[342px] xl:w-[366px] shrink-0 sticky top-[66px] lg:top-[84px] self-start"
       aria-label={t.railTitle}
     >
       <div className="relative bg-[#0E1725]/92 border border-[#243347] p-1.5 sm:p-3 lg:p-5 flex flex-col max-h-[calc(100dvh-76px)] lg:max-h-[calc(100vh-108px)]">

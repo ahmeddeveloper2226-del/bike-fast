@@ -188,7 +188,7 @@ export default function App() {
           dir="ltr"
           className="sticky top-0 z-40 h-14 lg:h-16 border-b border-[#1E2E42] bg-[#0A111C]/90 backdrop-blur-md"
         >
-          <div className="max-w-[1440px] mx-auto h-full px-2.5 sm:px-5 lg:px-8 flex items-center justify-between gap-2 lg:gap-8">
+          <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-2 lg:gap-8">
             <a
               href="#top"
               onClick={(e) => {
@@ -198,10 +198,10 @@ export default function App() {
               className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EB0B8]"
               aria-label="Bike Fast Home"
             >
-              <BikeFastCompactMark className="h-7 sm:h-9 lg:h-10 w-auto" />
+              <BikeFastCompactMark className="h-6 min-[360px]:h-8 sm:h-9 lg:h-10 w-auto" />
             </a>
 
-            <nav className="flex items-center gap-3 sm:gap-7 text-[11px] sm:text-sm font-medium text-[#9FB0C4]">
+            <nav className="flex items-center gap-2.5 min-[360px]:gap-3.5 sm:gap-7 text-[11px] min-[360px]:text-xs sm:text-sm font-medium text-[#9FB0C4]">
               <button
                 type="button"
                 onClick={exitAdminToShowroom}
@@ -265,39 +265,39 @@ export default function App() {
         ) : (
           <main
             dir="ltr"
-            className="flex-1 w-full max-w-[1440px] mx-auto px-2.5 sm:px-5 lg:px-8 py-4 lg:py-10 flex flex-row gap-2.5 sm:gap-5 lg:gap-8 xl:gap-10 items-start"
+            className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 py-4 lg:py-10 flex flex-row gap-3 sm:gap-5 lg:gap-8 xl:gap-10 items-start"
           >
             <div
               dir={lang === 'ar' ? 'rtl' : 'ltr'}
-              className="w-full flex-1 min-w-0 flex flex-col gap-6 lg:gap-14"
+              className="w-full flex-1 min-w-0 flex flex-col gap-7 lg:gap-14"
             >
               <section aria-label="Bike Fast Categories">
-                <div className="flex flex-row flex-wrap lg:flex-nowrap items-end justify-between gap-2 lg:gap-4 mb-3.5 lg:mb-7">
+                <div className="flex flex-row flex-wrap lg:flex-nowrap items-end justify-between gap-2 lg:gap-4 mb-5 lg:mb-7">
                   <div className="max-w-2xl">
                     <h1
                       className="text-balance font-bold tracking-tight text-[#E6EDF5] leading-[1.06]"
                       style={{
                         fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)',
-                        fontSize: lang === 'ar' ? 'clamp(1.15rem, 3.6vw, 3rem)' : 'clamp(1.5rem, 4.4vw, 3.85rem)',
+                        fontSize: lang === 'ar' ? 'clamp(1.35rem, 3.6vw, 3rem)' : 'clamp(1.9rem, 4.4vw, 3.85rem)',
                       }}
                     >
                       {t.heroHeadline}
                     </h1>
-                    <p className="mt-1.5 lg:mt-3 text-[11px] sm:text-sm lg:text-base text-[#93A5BA] leading-relaxed max-w-xl">
+                    <p className="mt-2 lg:mt-3 text-[13px] sm:text-sm lg:text-base text-[#93A5BA] leading-relaxed max-w-xl">
                       {t.heroSub}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleReplayIntro}
-                    className="inline-flex items-center gap-1.5 lg:gap-2 self-end text-[11px] lg:text-xs font-medium text-[#93A5BA] hover:text-[#8CC9D0] transition-colors cursor-pointer whitespace-nowrap shrink-0 pb-1"
+                    className="hidden md:inline-flex items-center gap-1.5 lg:gap-2 self-end text-[11px] lg:text-xs font-medium text-[#93A5BA] hover:text-[#8CC9D0] transition-colors cursor-pointer whitespace-nowrap shrink-0 pb-1"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{t.replayIntro}</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:gap-6 items-stretch">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:gap-6 items-stretch">
                   {(['bikes', 'accessories'] as CategoryId[]).map((cat) => {
                     const isSelected = activeCategory === cat;
                     const title = cat === 'bikes' ? t.catBikesTitle : t.catAccTitle;
@@ -329,14 +329,14 @@ export default function App() {
                           <div className="w-full h-full bg-gradient-to-br from-[#16263A] to-[#0A111C]" />
                         )}
 
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#070D16]/94 via-[#070D16]/40 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#070D16] via-[#070D16]/55 to-transparent to-75% md:from-[#070D16]/94 md:via-[#070D16]/40 md:to-100%" />
 
-                        <div className="absolute inset-x-0 bottom-0 p-2 sm:p-4 lg:p-7 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 lg:gap-y-2">
+                        <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 lg:p-7 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 lg:gap-y-2">
                           <div>
-                            <p className="text-[10px] sm:text-xs text-[#9FB4C9] leading-snug lg:tracking-wide mb-1 lg:mb-1.5">{desc}</p>
+                            <p className="hidden sm:block text-xs text-[#9FB4C9] leading-snug lg:tracking-wide mb-1 lg:mb-1.5">{desc}</p>
                             <h2
                               className={`${
-                                lang === 'ar' ? 'text-sm min-[360px]:text-base' : 'text-lg min-[360px]:text-xl'
+                                lang === 'ar' ? 'text-base min-[360px]:text-xl' : 'text-xl min-[360px]:text-[1.75rem]'
                               } sm:text-3xl lg:text-4xl font-bold text-[#F0F5FA] tracking-tight leading-tight lg:leading-none`}
                               style={{ fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)' }}
                             >
@@ -350,7 +350,7 @@ export default function App() {
                           >
                             <span>{action}</span>
                             <ArrowRight
-                              className={`hidden min-[420px]:block w-3 h-3 lg:w-4 lg:h-4 shrink-0 transition-transform duration-200 ${
+                              className={`hidden min-[375px]:block w-3 h-3 lg:w-4 lg:h-4 shrink-0 transition-transform duration-200 ${
                                 lang === 'ar' ? 'rotate-180 group-hover:-translate-x-1' : 'group-hover:translate-x-1'
                               }`}
                             />
@@ -363,10 +363,10 @@ export default function App() {
               </section>
 
               <section id="showcase" className="scroll-mt-24 pt-2 border-t border-[#1D2B3E]">
-                <div className="flex flex-row flex-wrap items-center justify-between gap-2.5 lg:gap-4 pt-3 lg:pt-6 mb-3.5 lg:mb-7">
+                <div className="flex flex-row flex-wrap items-center justify-between gap-2.5 lg:gap-4 pt-3 lg:pt-6 mb-4 lg:mb-7">
                   <div className="flex items-baseline gap-3">
                     <h2
-                      className="text-lg sm:text-2xl lg:text-3xl font-bold text-[#E6EDF5] tracking-tight"
+                      className="text-2xl lg:text-3xl font-bold text-[#E6EDF5] tracking-tight"
                       style={{ fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)' }}
                     >
                       {activeCategory === 'bikes' ? t.catalogBikesHeading : t.catalogAccHeading}
@@ -377,7 +377,7 @@ export default function App() {
                   </div>
 
                   <div
-                    className="flex items-center lg:gap-1 p-0.5 lg:p-1 bg-[#0E1725] border border-[#1E2E42] overflow-x-auto max-w-full"
+                    className="flex items-center lg:gap-1 w-full sm:w-auto p-1 bg-[#0E1725] border border-[#1E2E42] overflow-x-auto max-w-full"
                     role="tablist"
                     aria-label="Filter items"
                   >
@@ -390,7 +390,7 @@ export default function App() {
                           role="tab"
                           aria-selected={active}
                           onClick={() => setActiveSubFilter(f.id)}
-                          className={`px-2 py-1.5 sm:px-3.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`flex-1 sm:flex-none px-2 py-2 sm:py-1.5 sm:px-3.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             active
                               ? 'bg-[#6EB0B8] text-[#071019] font-semibold'
                               : 'text-[#93A5BA] hover:text-[#E6EDF5]'
@@ -403,7 +403,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:gap-6 items-stretch">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:gap-6 items-stretch">
                   {visibleProducts.map((product) => (
                     <article
                       key={product.id}
@@ -437,33 +437,33 @@ export default function App() {
                         )}
                       </div>
 
-                      <div className="flex-1 p-2 sm:p-4 lg:p-6 flex flex-col justify-between gap-2 lg:gap-4">
+                      <div className="flex-1 p-3 sm:p-4 lg:p-6 flex flex-col justify-between gap-2 lg:gap-4">
                         <div>
                           <div className="flex flex-wrap items-center gap-x-1 lg:gap-x-2 text-[10px] sm:text-xs text-[#93A5BA] mb-1 lg:mb-2">
                             <span>{product.subCategoryLabel[lang]}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{product.availability[lang]}</span>
+                            <span aria-hidden="true" className="hidden sm:inline">·</span>
+                            <span className="hidden sm:inline">{product.availability[lang]}</span>
                           </div>
                           <h3
                             className="leading-tight lg:leading-7 font-semibold text-[#E6EDF5] group-hover:text-[#98D4DA] transition-colors tracking-tight"
                             style={{
                               fontFamily: lang === 'ar' ? 'var(--font-arabic)' : 'var(--font-display)',
-                              fontSize: lang === 'ar' ? 'clamp(0.85rem, 2.4vw, 1.2rem)' : 'clamp(1.05rem, 2.8vw, 1.45rem)',
+                              fontSize: lang === 'ar' ? 'clamp(0.9rem, 2.4vw, 1.2rem)' : 'clamp(1.2rem, 2.8vw, 1.45rem)',
                             }}
                           >
                             {product.name[lang]}
                           </h3>
-                          <p className="mt-1 text-[10px] sm:text-xs lg:text-sm leading-snug text-[#8A9EB5]">
+                          <p className="mt-1 line-clamp-2 lg:line-clamp-none text-[11px] sm:text-xs lg:text-sm leading-snug text-[#8A9EB5]">
                             {product.quickSpecs[lang]}
                           </p>
                         </div>
 
-                        <div className="pt-2 lg:pt-3.5 border-t border-[#1D2B3E] flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        <div className="pt-2 lg:pt-3.5 border-t border-[#1D2B3E] flex sm:flex-wrap items-center justify-between gap-x-1 sm:gap-x-4 gap-y-1">
                           <span className="text-[13px] sm:text-base font-semibold text-[#E6EDF5] tabular-nums whitespace-nowrap">
                             {formatEgp(product.priceEgp, lang)}
                           </span>
                           <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-medium text-[#6EB0B8] group-hover:text-[#98D4DA] transition-colors whitespace-nowrap shrink-0">
-                            <span>{t.quickView}</span>
+                            <span className="hidden sm:inline">{t.quickView}</span>
                             <ArrowUpRight className="w-3.5 h-3.5" />
                           </span>
                         </div>
@@ -483,8 +483,8 @@ export default function App() {
           dir={lang === 'ar' ? 'rtl' : 'ltr'}
           className="mt-8 border-t border-[#1B283A] bg-[#080E17]"
         >
-          <div className="max-w-[1440px] mx-auto px-2.5 sm:px-5 lg:px-8 py-4 lg:py-6 flex flex-row items-center justify-between gap-2 lg:gap-4">
-            <div className="flex items-center gap-2 lg:gap-3.5 min-w-0">
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 py-5 lg:py-6 flex flex-col sm:flex-row items-center justify-between gap-3.5 lg:gap-4">
+            <div className="flex items-center gap-2.5 lg:gap-3.5 min-w-0">
               <img
                 src={SHOP_CONTACT.logoPath}
                 alt="Bike Fast"
@@ -493,11 +493,11 @@ export default function App() {
                 referrerPolicy="no-referrer"
                 className="h-7 w-7 lg:h-9 lg:w-9 shrink-0 object-cover border border-[#26374D]"
               />
-              <span className="text-[10px] sm:text-xs text-[#8A9EB5]">
+              <span className="text-xs text-[#8A9EB5]">
                 © {new Date().getFullYear()} {t.footerCopy}
               </span>
             </div>
-            <div className="flex items-center gap-2.5 sm:gap-6 text-[10px] sm:text-xs text-[#93A5BA] whitespace-nowrap shrink-0">
+            <div className="flex items-center gap-6 text-xs text-[#93A5BA] whitespace-nowrap shrink-0">
               <button
                 type="button"
                 onClick={() => selectCategoryAndScroll('bikes')}
