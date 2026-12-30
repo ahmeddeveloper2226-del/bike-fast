@@ -25,14 +25,16 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Reports where the site is served: "" on a custom domain, "/<repo>" on github.io
+      - id: pages
+        uses: actions/configure-pages@v5
+
       - run: npm ci
 
       - name: Build
         run: npm run build
         env:
-          # Project site lives at https://<user>.github.io/<repo>/
-          # If you add a custom domain, change this to "/".
-          BASE_PATH: /${{ github.event.repository.name }}/
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
 
       - uses: actions/upload-pages-artifact@v3
         with:

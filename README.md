@@ -26,7 +26,10 @@ Every push to `main` builds and deploys automatically via `.github/workflows/dep
 
 One-time setup: **Repo → Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-Site URL: `https://<github-user>.github.io/bike-fast/` — admin: `https://<github-user>.github.io/bike-fast/admin`
+Site URL: `https://bike-fast.store/` — admin: `https://bike-fast.store/admin`
+
+The build reads the site address from the Pages settings. After changing the custom domain, re-run the
+latest workflow in the **Actions** tab so the site is rebuilt for the new address.
 
 ## Configuration
 
