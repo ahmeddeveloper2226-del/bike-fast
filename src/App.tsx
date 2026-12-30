@@ -193,7 +193,8 @@ export default function App() {
               href="#top"
               onClick={(e) => {
                 e.preventDefault();
-                exitAdminToShowroom();
+                if (isAdminRoute) window.scrollTo({ top: 0, behavior: 'smooth' });
+                else exitAdminToShowroom();
               }}
               className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EB0B8]"
               aria-label="Bike Fast Home"
@@ -201,6 +202,8 @@ export default function App() {
               <BikeFastCompactMark className="h-6 min-[360px]:h-8 sm:h-9 lg:h-10 w-auto" />
             </a>
 
+            {/* Shop tabs are hidden in the admin panel so a click never leaves it by accident */}
+            {!isAdminRoute && (
             <nav className="flex items-center gap-2.5 min-[360px]:gap-3.5 sm:gap-7 text-[11px] min-[360px]:text-xs sm:text-sm font-medium text-[#9FB0C4]">
               <button
                 type="button"
@@ -213,7 +216,7 @@ export default function App() {
                 type="button"
                 onClick={() => selectCategoryAndScroll('bikes')}
                 className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 lg:pt-0 lg:pb-0.5 ${
-                  !isAdminRoute && activeCategory === 'bikes'
+                  activeCategory === 'bikes'
                     ? 'text-[#E6EDF5] border-b border-[#6EB0B8]'
                     : 'hover:text-[#E6EDF5] border-b border-transparent'
                 }`}
@@ -224,7 +227,7 @@ export default function App() {
                 type="button"
                 onClick={() => selectCategoryAndScroll('accessories')}
                 className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 lg:pt-0 lg:pb-0.5 ${
-                  !isAdminRoute && activeCategory === 'accessories'
+                  activeCategory === 'accessories'
                     ? 'text-[#E6EDF5] border-b border-[#6EB0B8]'
                     : 'hover:text-[#E6EDF5] border-b border-transparent'
                 }`}
@@ -232,6 +235,7 @@ export default function App() {
                 {t.navAccessories}
               </button>
             </nav>
+            )}
 
             <div className="flex items-center shrink-0">
               <button
@@ -497,6 +501,7 @@ export default function App() {
                 © {new Date().getFullYear()} {t.footerCopy}
               </span>
             </div>
+            {!isAdminRoute && (
             <div className="flex items-center gap-6 text-xs text-[#93A5BA] whitespace-nowrap shrink-0">
               <button
                 type="button"
@@ -520,6 +525,7 @@ export default function App() {
                 {t.replayIntro}
               </button>
             </div>
+            )}
           </div>
         </footer>
 
