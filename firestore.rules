@@ -172,6 +172,21 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(productId);
     }
 
+    // --- Uploaded Product Photos (Admin Write Only, never edited in place) ---
+    match /productImages/{imageId} {
+      allow get: if isValidId(imageId);
+      allow list, update: if false;
+      allow create: if isAdmin()
+        && isValidId(imageId)
+        && incoming().keys().hasAll(['contentType', 'data', 'createdAt'])
+        && incoming().keys().hasOnly(['contentType', 'data', 'createdAt'])
+        && incoming().contentType in ['image/webp', 'image/jpeg']
+        && incoming().data is bytes
+        && incoming().data.size() <= 900000
+        && incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(imageId);
+    }
+
     // --- Customer Orders with Private Client PII (Public Create, Admin Read/Manage Only) ---
     match /orders/{orderId} {
       allow get: if isAdmin() && isValidId(orderId);

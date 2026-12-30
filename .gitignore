@@ -7,3 +7,6 @@ coverage/
 .aistudio/
 .claude/
 /data/
+.firebase/
+firebase-debug.log
+firestore-debug.log

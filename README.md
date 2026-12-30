@@ -36,7 +36,7 @@ latest workflow in the **Actions** tab so the site is rebuilt for the new addres
 | What | Where |
 | --- | --- |
 | Shop phone / WhatsApp number | `src/data/catalog.ts` → `SHOP_CONTACT.phone` / `SHOP_CONTACT.whatsapp` (international format, digits only, e.g. `201012345678`) |
-| Built-in products | `src/data/catalog.ts` → `PRODUCTS` |
+| Products | Admin panel (`/admin`), stored in Firestore. `PRODUCTS` in `src/data/catalog.ts` only supplies detailed specs for the original samples |
 | Admin account | `src/lib/firebase.ts` → `ADMIN_EMAIL` and `firestore.rules` → `isAdmin()` |
 | Firebase project | `firebase-applet-config.json` |
 
@@ -47,3 +47,7 @@ latest workflow in the **Actions** tab so the site is rebuilt for the new addres
    To change the password later, use the user's menu (⋮) → Reset password, or delete and re-add the user.
 3. **Firestore Database → Create database** (production mode).
 4. **Firestore Database → Rules:** paste the contents of `firestore.rules` and click **Publish**.
+   Do this again whenever `firestore.rules` changes.
+
+Product photos uploaded in the admin panel are shrunk in the browser and stored in Firestore
+(`productImages`), so the paid Firebase Storage plan is not needed.

@@ -4,7 +4,6 @@ import {
   CATEGORY_IMAGES,
   CategoryId,
   Lang,
-  PRODUCTS,
   ProductItem,
   SHOP_CONTACT,
   UI_COPY,
@@ -13,12 +12,24 @@ import {
 import { BikeFastCompactMark } from './components/BikeFastLogo';
 import { OpeningIntro } from './components/OpeningIntro';
 import { ContactRail } from './components/ContactRail';
+import { ProductImage } from './components/ProductImage';
 import { ProductModal } from './components/ProductModal';
 import { MapModal } from './components/MapModal';
 import { ArmorLockVectorArt, LedLightVectorArt } from './components/AccessoryVectorArt';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const LANG_STORAGE_KEY = 'bikefast_lang';
+const CATALOG_STORAGE_KEY = 'bikefast_catalog';
+
+/** Last product list this browser loaded: shown instantly on return visits and if the network fails. */
+function readCachedCatalog(): ProductItem[] | null {
+  try {
+    const items = JSON.parse(window.localStorage.getItem(CATALOG_STORAGE_KEY) || 'null');
+    return Array.isArray(items) ? items : null;
+  } catch {
+    return null;
+  }
+}
 
 function readInitialLang(): Lang {
   try {
@@ -70,7 +81,10 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
-  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(PRODUCTS);
+  // null = not loaded yet; [] = the shop really has no products
+  const [catalog, setCatalog] = useState<ProductItem[] | null>(readCachedCatalog);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const catalogProducts = useMemo(() => catalog ?? [], [catalog]);
 
   const t = UI_COPY[lang];
 
@@ -94,12 +108,18 @@ export default function App() {
   }, [isAdminRoute]);
 
   const loadProducts = useCallback(async () => {
+    setCatalogFailed(false);
     try {
       const { fetchProducts } = await import('./lib/apiClient');
       const items = await fetchProducts();
-      if (items.length > 0) setCatalogProducts(items);
+      setCatalog(items);
+      try {
+        window.localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(items));
+      } catch {
+        // Ignore storage errors
+      }
     } catch {
-      // Keep starter showcase items if API is temporarily unreachable
+      setCatalogFailed(true);
     }
   }, []);
 
@@ -162,6 +182,10 @@ export default function App() {
       ...Array.from(seen.entries()).map(([id, label]) => ({ id, label })),
     ];
   }, [catalogProducts, activeCategory, lang, t.filterAll]);
+
+  useEffect(() => {
+    if (!subFilters.some((f) => f.id === activeSubFilter)) setActiveSubFilter('all');
+  }, [subFilters, activeSubFilter]);
 
   const visibleProducts = useMemo(() => {
     return catalogProducts.filter(
@@ -261,6 +285,8 @@ export default function App() {
               <AdminPanel
                 lang={lang}
                 products={catalogProducts}
+                productsLoading={catalog === null && !catalogFailed}
+                productsFailed={catalogFailed}
                 onProductsChanged={loadProducts}
                 onBackToShowroom={exitAdminToShowroom}
               />
@@ -376,7 +402,7 @@ export default function App() {
                       {activeCategory === 'bikes' ? t.catalogBikesHeading : t.catalogAccHeading}
                     </h2>
                     <span className="text-xs text-[#687D96] tabular-nums">
-                      ({visibleProducts.length})
+                      {catalog !== null && `(${visibleProducts.length})`}
                     </span>
                   </div>
 
@@ -407,6 +433,41 @@ export default function App() {
                   </div>
                 </div>
 
+                {catalog === null && !catalogFailed && (
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:gap-6" role="status" aria-label={t.catalogLoading}>
+                    {[0, 1, 2, 3].map((i) => (
+                      <div key={i} className="bg-[#101927] border border-[#223246] animate-pulse">
+                        <div className="aspect-[4/3] bg-[#16233A]/60" />
+                        <div className="p-3 sm:p-4 lg:p-6 flex flex-col gap-3">
+                          <div className="h-3 w-1/3 bg-[#1B2A40]" />
+                          <div className="h-5 w-3/4 bg-[#1B2A40]" />
+                          <div className="h-4 w-1/2 bg-[#1B2A40]" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {catalog === null && catalogFailed && (
+                  <div className="px-5 py-12 text-center bg-[#0E1725] border border-[#223246]">
+                    <p className="text-sm text-[#A8B9CC]">{t.catalogFailed}</p>
+                    <button
+                      type="button"
+                      onClick={loadProducts}
+                      className="mt-4 px-5 py-2.5 text-xs font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] text-[#071019] transition-colors cursor-pointer"
+                    >
+                      {t.tryAgain}
+                    </button>
+                  </div>
+                )}
+
+                {catalog !== null && visibleProducts.length === 0 && (
+                  <div className="px-5 py-12 text-center bg-[#0E1725] border border-[#223246]">
+                    <p className="text-base font-semibold text-[#E6EDF5]">{t.catalogEmpty}</p>
+                    <p className="mt-1.5 text-sm text-[#93A5BA]">{t.catalogEmptySub}</p>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:gap-6 items-stretch">
                   {visibleProducts.map((product) => (
                     <article
@@ -424,14 +485,11 @@ export default function App() {
                       className="group flex flex-col bg-[#101927] border border-[#223246] hover:border-[#6EB0B8]/65 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(110,176,184,0.45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EB0B8]"
                     >
                       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0A111C] border-b border-[#1D2B3E]">
-                        {product.image && !imgErrors[product.id] ? (
-                          <img
+                        {product.image && !imgErrors[product.image] ? (
+                          <ProductImage
                             src={product.image}
                             alt={product.name[lang]}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            onError={() => handleImageError(product.id)}
+                            onError={() => handleImageError(product.image!)}
                             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                           />
                         ) : product.vectorArt === 'light' ? (

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { X, Phone, MapPin, ShoppingBag, ArrowLeft, CheckCircle2, Minus, Plus, MessageCircle } from 'lucide-react';
 import { Lang, ProductItem, SHOP_CONTACT, UI_COPY, formatEgp } from '../data/catalog';
+import { ProductImage } from './ProductImage';
 import { ArmorLockVectorArt, LedLightVectorArt } from './AccessoryVectorArt';
 
 const SAFE_PHONE_REGEX = /^[0-9+\-\s]+$/;
@@ -180,10 +181,9 @@ export function ProductModal({ product, lang, onClose, onViewLocation }: Product
             }`}
           >
             {product.image ? (
-              <img
+              <ProductImage
                 src={product.image}
                 alt={product.name[lang]}
-                referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover"
               />
             ) : product.vectorArt === 'light' ? (

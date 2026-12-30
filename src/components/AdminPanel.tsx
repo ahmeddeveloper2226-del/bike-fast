@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Plus,
@@ -12,20 +12,20 @@ import {
   Copy,
   Check,
   X,
+  ImagePlus,
   Lock,
   RefreshCw,
 } from 'lucide-react';
 import {
   AVAILABILITY_LABELS,
   PRESET_STUDIO_IMAGES,
-  createAdminProduct,
   deleteAdminOrder,
   deleteAdminProduct,
   fetchAdminOrders,
   signInAdmin,
   signOutAdmin,
   updateAdminOrderStatus,
-  updateAdminProduct,
+  saveAdminProduct,
   watchAdminSession,
   type AdminSession,
   type AvailabilityKey,
@@ -33,11 +33,15 @@ import {
   type OrderStatus,
   type ProductInput,
 } from '../lib/apiClient';
+import { ImageError, prepareImage } from '../lib/productImages';
+import { ProductImage } from './ProductImage';
 import { CategoryId, Lang, ProductItem, assetUrl, formatEgp, toStoredAssetPath } from '../data/catalog';
 
 interface AdminPanelProps {
   lang: Lang;
   products: ProductItem[];
+  productsLoading: boolean;
+  productsFailed: boolean;
   onProductsChanged: () => Promise<void>;
   onBackToShowroom: () => void;
 }
@@ -50,7 +54,7 @@ const EMPTY_FORM: ProductInput = {
   priceEgp: 0,
   descriptionEn: '',
   descriptionAr: '',
-  imageUrl: PRESET_STUDIO_IMAGES[0].url,
+  imageUrl: '',
   availability: 'in_stock',
 };
 
@@ -64,6 +68,8 @@ const STATUS_OPTIONS: Array<{ id: OrderStatus; en: string; ar: string }> = [
 export function AdminPanel({
   lang,
   products,
+  productsLoading,
+  productsFailed,
   onProductsChanged,
   onBackToShowroom,
 }: AdminPanelProps) {
@@ -83,6 +89,9 @@ export function AdminPanel({
   // Product editor
   const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState<ProductInput>(EMPTY_FORM);
+  // Photo picked for this product but not uploaded yet: it uploads when the form is saved
+  const [newImage, setNewImage] = useState<{ blob: Blob; preview: string } | null>(null);
+  const [preparingImage, setPreparingImage] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [productError, setProductError] = useState<string | null>(null);
   const [confirmDeleteProductId, setConfirmDeleteProductId] = useState<string | null>(null);
@@ -95,6 +104,11 @@ export function AdminPanel({
   const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
 
   useEffect(() => watchAdminSession(setSession), []);
+
+  useEffect(() => {
+    if (!newImage) return;
+    return () => URL.revokeObjectURL(newImage.preview);
+  }, [newImage]);
 
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true);
@@ -149,12 +163,14 @@ export function AdminPanel({
 
   const openAddProduct = () => {
     setProductError(null);
+    setNewImage(null);
     setForm(EMPTY_FORM);
     setEditorOpen(true);
   };
 
   const openEditProduct = (item: ProductItem) => {
     setProductError(null);
+    setNewImage(null);
     setForm({
       id: item.id,
       category: item.category,
@@ -170,18 +186,38 @@ export function AdminPanel({
     setEditorOpen(true);
   };
 
+  const handlePickImage = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again
+    if (!file) return;
+    setProductError(null);
+    setPreparingImage(true);
+    try {
+      const blob = await prepareImage(file);
+      setNewImage({ blob, preview: URL.createObjectURL(blob) });
+    } catch (err) {
+      const code = err instanceof ImageError ? err.code : 'unreadable';
+      setProductError(
+        code === 'type'
+          ? isAr ? 'هذا الملف ليس صورة.' : 'That file is not an image.'
+          : code === 'size'
+            ? isAr ? 'الصورة كبيرة جداً. اختر صورة أصغر.' : 'That photo is too large. Please choose a smaller one.'
+            : isAr ? 'تعذر فتح الصورة. جرّب صورة JPG أو PNG.' : "That photo couldn't be opened. Try a JPG or PNG."
+      );
+    } finally {
+      setPreparingImage(false);
+    }
+  };
+
   const handleSaveProduct = async (e: FormEvent) => {
     e.preventDefault();
     if (!token) return;
     setProductError(null);
     setSavingProduct(true);
     try {
-      if (form.id) {
-        await updateAdminProduct(form.id, form);
-      } else {
-        await createAdminProduct(form);
-      }
+      await saveAdminProduct(form, newImage?.blob ?? null);
       await onProductsChanged();
+      setNewImage(null);
       setEditorOpen(false);
       showToast(
         form.id
@@ -195,10 +231,10 @@ export function AdminPanel({
     }
   };
 
-  const handleDeleteProduct = async (productId: string) => {
+  const handleDeleteProduct = async (product: ProductItem) => {
     if (!token) return;
     try {
-      await deleteAdminProduct(productId);
+      await deleteAdminProduct(product);
       setConfirmDeleteProductId(null);
       await onProductsChanged();
       showToast(isAr ? 'تم حذف المنتج' : 'Product deleted.');
@@ -468,10 +504,9 @@ export function AdminPanel({
                   <tr key={item.id} className="hover:bg-[#121F31]/70 transition-colors">
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3.5">
-                        <img
+                        <ProductImage
                           src={item.image || assetUrl(PRESET_STUDIO_IMAGES[4].url)}
                           alt={item.name.en}
-                          referrerPolicy="no-referrer"
                           className="h-12 w-16 object-cover bg-[#0A111C] border border-[#243347] shrink-0"
                         />
                         <div className="min-w-0">
@@ -509,7 +544,7 @@ export function AdminPanel({
                         {confirmDeleteProductId === item.id ? (
                           <button
                             type="button"
-                            onClick={() => handleDeleteProduct(item.id)}
+                            onClick={() => handleDeleteProduct(item)}
                             className="px-2.5 py-1.5 text-xs font-semibold bg-[#B84A58] text-white cursor-pointer"
                           >
                             {isAr ? 'تأكيد الحذف' : 'Confirm'}
@@ -530,6 +565,15 @@ export function AdminPanel({
                 ))}
               </tbody>
             </table>
+            {products.length === 0 && (
+              <div className="p-10 text-center text-sm text-[#93A5BA]">
+                {productsLoading
+                  ? isAr ? 'جاري تحميل المنتجات...' : 'Loading products...'
+                  : productsFailed
+                    ? isAr ? 'تعذر تحميل المنتجات. حدّث الصفحة وحاول مرة أخرى.' : "Couldn't load products. Refresh the page and try again."
+                    : isAr ? 'لا توجد منتجات. اضغط "إضافة منتج" لإضافة أول منتج.' : 'No products yet. Use the add button above to create the first one.'}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -714,23 +758,66 @@ export function AdminPanel({
             )}
 
             <div>
-              <label className="block text-xs text-[#93A5BA] mb-1.5">
-                {isAr ? 'رابط صورة المنتج' : 'Product Image URL'}
-              </label>
-              <div className="flex flex-col sm:flex-row gap-3 items-start">
-                <img
-                  src={assetUrl(form.imageUrl || PRESET_STUDIO_IMAGES[4].url)}
-                  alt="Preview"
-                  referrerPolicy="no-referrer"
-                  className="h-20 w-28 object-cover bg-[#0A111C] border border-[#283B52] shrink-0"
-                />
-                <div className="flex-1 w-full flex flex-col gap-2">
+              <span className="block text-xs text-[#93A5BA] mb-1.5">
+                {isAr ? 'صورة المنتج' : 'Product Photo'} *
+              </span>
+              <div className="flex flex-col sm:flex-row gap-3.5 sm:items-center">
+                {newImage || form.imageUrl ? (
+                  <ProductImage
+                    src={newImage?.preview ?? assetUrl(form.imageUrl)}
+                    alt={isAr ? 'معاينة الصورة' : 'Photo preview'}
+                    className="aspect-[4/3] w-full sm:w-44 object-cover bg-[#0A111C] border border-[#283B52] shrink-0"
+                  />
+                ) : (
+                  <div className="aspect-[4/3] w-full sm:w-44 flex items-center justify-center bg-[#0A111C] border border-dashed border-[#32465E] text-[#556A82] shrink-0">
+                    <ImagePlus className="w-7 h-7" />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <label
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] text-[#071019] transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#6EB0B8] ${
+                      preparingImage || savingProduct ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                    }`}
+                  >
+                    <ImagePlus className="w-4 h-4" />
+                    <span>
+                      {preparingImage
+                        ? isAr ? 'جاري تجهيز الصورة...' : 'Preparing photo...'
+                        : newImage || form.imageUrl
+                          ? isAr ? 'تغيير الصورة' : 'Change Photo'
+                          : isAr ? 'رفع صورة' : 'Upload Photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={preparingImage || savingProduct}
+                      onChange={handlePickImage}
+                      className="sr-only"
+                    />
+                  </label>
+                  <p className="mt-2 text-xs text-[#8A9EB5] leading-relaxed">
+                    {isAr
+                      ? 'اختر صورة من هاتفك أو جهازك. الصور العرضية تظهر بشكل أفضل.'
+                      : 'Choose a photo from your phone or computer. Wide photos look best.'}
+                  </p>
+                </div>
+              </div>
+
+              <details className="mt-3">
+                <summary className="w-fit text-xs text-[#8CC9D0] cursor-pointer">
+                  {isAr ? 'أو استخدم رابط صورة أو صورة جاهزة' : 'Or use an image link or a sample photo'}
+                </summary>
+                <div className="mt-2.5 flex flex-col gap-2">
                   <input
                     type="text"
                     dir="ltr"
                     maxLength={1000}
-                    value={form.imageUrl}
-                    onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                    aria-label={isAr ? 'رابط الصورة' : 'Image link'}
+                    value={newImage || form.imageUrl.startsWith('/') ? '' : form.imageUrl}
+                    onChange={(e) => {
+                      setNewImage(null);
+                      setForm({ ...form, imageUrl: e.target.value });
+                    }}
                     placeholder="https://example.com/bike.jpg"
                     className="w-full px-3.5 py-2 text-sm bg-[#0A111C] border border-[#283B52] text-[#E6EDF5] focus:outline-none focus:border-[#6EB0B8]"
                   />
@@ -739,9 +826,12 @@ export function AdminPanel({
                       <button
                         key={preset.url}
                         type="button"
-                        onClick={() => setForm({ ...form, imageUrl: preset.url })}
+                        onClick={() => {
+                          setNewImage(null);
+                          setForm({ ...form, imageUrl: preset.url });
+                        }}
                         className={`px-2 py-1 text-[11px] border cursor-pointer transition-colors ${
-                          form.imageUrl === preset.url
+                          !newImage && form.imageUrl === preset.url
                             ? 'border-[#6EB0B8] bg-[#162936] text-[#AEE5EA]'
                             : 'border-[#25364C] text-[#93A5BA] hover:text-white'
                         }`}
@@ -751,7 +841,7 @@ export function AdminPanel({
                     ))}
                   </div>
                 </div>
-              </div>
+              </details>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -899,7 +989,7 @@ export function AdminPanel({
               </button>
               <button
                 type="submit"
-                disabled={savingProduct}
+                disabled={savingProduct || preparingImage}
                 className="px-6 py-2.5 text-xs font-semibold bg-[#6EB0B8] hover:bg-[#85C5CD] disabled:opacity-60 text-[#071019] cursor-pointer"
               >
                 {savingProduct

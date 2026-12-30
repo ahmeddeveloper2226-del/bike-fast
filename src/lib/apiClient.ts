@@ -1,8 +1,8 @@
 /**
  * Client-side data layer for the static (GitHub Pages) build.
  *
- * There is no server: the public catalog ships with the site (src/data/catalog.ts)
- * and, when the Firestore database has products, those override the built-in list.
+ * There is no server: Firestore is the only source of products. An empty collection means
+ * an empty shop; nothing is ever re-added automatically.
  * Admin writes go straight to Firestore and are protected by firestore.rules
  * (only the verified admin Google account may write products or read orders).
  */
@@ -12,17 +12,18 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   limit,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
-  writeBatch,
   type Timestamp,
 } from 'firebase/firestore';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { ADMIN_EMAIL, auth, db } from './firebase';
+import { deleteProductImage, uploadProductImage } from './productImages';
 import { CategoryId, PRODUCTS, ProductItem, assetUrl, toStoredAssetPath } from '../data/catalog';
 
 export type AvailabilityKey = 'in_stock' | 'limited' | 'out_of_stock';
@@ -136,13 +137,6 @@ function makeSlugId(prefix: string, name: string): string {
   return SAFE_ID_REGEX.test(raw) ? raw : `${prefix}-${Date.now()}-${rand}`;
 }
 
-function availabilityKeyFromLabel(labelEn: string): AvailabilityKey {
-  const lower = labelEn.toLowerCase();
-  if (lower.includes('limited')) return 'limited';
-  if (lower.includes('out')) return 'out_of_stock';
-  return 'in_stock';
-}
-
 function tsToIso(value: unknown): string {
   const ts = value as Timestamp | null | undefined;
   if (ts && typeof ts.toDate === 'function') return ts.toDate().toISOString();
@@ -201,7 +195,8 @@ export async function fetchProducts(): Promise<ProductItem[]> {
     where('category', 'in', ['bikes', 'accessories']),
     limit(100)
   );
-  const snap = await getDocs(q);
+  // From the server only: offline, getDocs() would report an empty shop instead of failing.
+  const snap = await getDocsFromServer(q);
   return snap.docs.map((d) => mapDocToProductItem(d.id, d.data()));
 }
 
@@ -297,49 +292,35 @@ function validateProductInput(input: ProductInput): string | null {
   if (!Number.isFinite(price) || price <= 0 || price > 10000000) return 'Price must be a positive EGP amount.';
   if (input.descriptionEn.trim().length < 4 || input.descriptionEn.trim().length > 1200) return 'English description must be 4–1200 characters.';
   if (input.descriptionAr.trim().length < 4 || input.descriptionAr.trim().length > 1200) return 'Arabic description must be 4–1200 characters.';
+  if (!input.imageUrl.trim()) return 'Please add a product photo.';
   if (!isValidImageUrl(toStoredAssetPath(input.imageUrl))) return 'Image URL must start with https://, http://, /assets/, or /src/assets/.';
   if (!SAFE_SUBCATEGORY_REGEX.test(input.subCategory.trim().toLowerCase())) return 'Sub-category must use lowercase letters, numbers, or hyphens.';
   return null;
 }
 
 /**
- * The storefront shows Firestore products whenever the collection is non-empty,
- * so before the first admin write we copy the built-in catalog into Firestore.
- * Otherwise adding one product would hide every starter item.
+ * Creates or updates a product. When a new photo is given it is uploaded first, and the
+ * photo it replaces is removed once the product has been saved.
  */
-async function ensureCatalogSeeded(): Promise<void> {
-  const existing = await fetchProducts();
-  if (existing.length > 0) return;
-  const batch = writeBatch(db);
-  for (const item of PRODUCTS) {
-    const imageUrl = item.image
-      ? toStoredAssetPath(item.image)
-      : item.vectorArt === 'light'
-        ? '/src/assets/images/cat_accessories_showcase_1797873492046.jpg'
-        : '/src/assets/images/acc_brake_rotor_macro_1797873492417.jpg';
-    batch.set(doc(db, 'products', item.id), {
-      category: item.category,
-      subCategory: item.subCategory,
-      nameEn: item.name.en,
-      nameAr: item.name.ar,
-      priceEgp: Math.round(item.priceEgp),
-      descriptionEn: item.description.en,
-      descriptionAr: item.description.ar,
-      imageUrl,
-      availability: availabilityKeyFromLabel(item.availability.en),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-  await batch.commit();
-}
-
-async function saveProduct(input: ProductInput): Promise<void> {
-  const validationError = validateProductInput(input);
+export async function saveAdminProduct(input: ProductInput, newImage: Blob | null): Promise<void> {
+  const validationError = validateProductInput(newImage ? { ...input, imageUrl: '/assets/pending' } : input);
   if (validationError) throw new Error(validationError);
 
+  let uploadedPath: string | null = null;
+  if (newImage) {
+    try {
+      uploadedPath = await uploadProductImage(newImage);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'permission-denied') {
+        throw new Error(
+          'The photo was refused by the database. Publish the latest firestore.rules in Firebase Console → Firestore Database → Rules, then try again.'
+        );
+      }
+      throw friendlyError(error, 'Failed to upload the photo.');
+    }
+  }
+
   try {
-    await ensureCatalogSeeded();
     const id =
       input.id && SAFE_ID_REGEX.test(input.id)
         ? input.id
@@ -352,36 +333,31 @@ async function saveProduct(input: ProductInput): Promise<void> {
       priceEgp: Math.round(Number(input.priceEgp)),
       descriptionEn: input.descriptionEn.trim(),
       descriptionAr: input.descriptionAr.trim(),
-      imageUrl: toStoredAssetPath(input.imageUrl.trim()),
+      imageUrl: uploadedPath ?? toStoredAssetPath(input.imageUrl.trim()),
       availability: input.availability,
     };
     const ref = doc(db, 'products', id);
     const snap = await getDoc(ref);
     if (snap.exists()) {
       await updateDoc(ref, { ...payload, updatedAt: serverTimestamp() });
+      const previous = String(snap.data().imageUrl || '');
+      if (previous !== payload.imageUrl) await deleteProductImage(previous).catch(() => {});
     } else {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     }
   } catch (error) {
+    if (uploadedPath) await deleteProductImage(uploadedPath).catch(() => {});
     throw friendlyError(error, 'Failed to save product.');
   }
 }
 
-export async function createAdminProduct(input: ProductInput): Promise<void> {
-  await saveProduct({ ...input, id: undefined });
-}
-
-export async function updateAdminProduct(id: string, input: ProductInput): Promise<void> {
-  await saveProduct({ ...input, id });
-}
-
-export async function deleteAdminProduct(id: string): Promise<void> {
+export async function deleteAdminProduct(product: ProductItem): Promise<void> {
   try {
-    await ensureCatalogSeeded();
-    await deleteDoc(doc(db, 'products', id));
+    await deleteDoc(doc(db, 'products', product.id));
   } catch (error) {
     throw friendlyError(error, 'Failed to delete product.');
   }
+  if (product.image) await deleteProductImage(product.image).catch(() => {});
 }
 
 /* ------------------------------------------------------------------ */

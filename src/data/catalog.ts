@@ -10,6 +10,17 @@ export function assetUrl(path: string): string {
   return `${import.meta.env.BASE_URL}${path.slice(1)}`;
 }
 
+/** Photos uploaded in the admin panel are stored in Firestore and referenced as "/assets/uploads/{id}". */
+export const UPLOADED_IMAGE_PREFIX = '/assets/uploads/';
+
+/** The id of an uploaded photo, or null when the path is an ordinary image URL. */
+export function uploadedImageId(path: string): string | null {
+  const stored = toStoredAssetPath(path);
+  if (!stored.startsWith(UPLOADED_IMAGE_PREFIX)) return null;
+  const id = stored.slice(UPLOADED_IMAGE_PREFIX.length);
+  return /^[a-zA-Z0-9_-]+$/.test(id) ? id : null;
+}
+
 /** Inverse of assetUrl: turns a resolved URL back into the root-relative path stored in Firestore. */
 export function toStoredAssetPath(url: string): string {
   const base = import.meta.env.BASE_URL;
@@ -75,6 +86,7 @@ export const CATEGORY_IMAGES: Record<CategoryId, string> = {
   accessories: assetUrl('/src/assets/images/cat_accessories_showcase_1797873492046.jpg'),
 };
 
+/** Original sample products. Used only for the detailed specs of products with a matching id. */
 export const PRODUCTS: ProductItem[] = [
   // --- BIKES ---
   {
@@ -272,6 +284,11 @@ export const PRODUCTS: ProductItem[] = [
 export const UI_COPY = {
   en: {
     navHome: 'Home',
+    catalogLoading: 'Loading products',
+    catalogFailed: "We couldn't load the products. Check your connection and try again.",
+    tryAgain: 'Try Again',
+    catalogEmpty: 'New products coming soon',
+    catalogEmptySub: 'Contact us to ask about what is available in the showroom.',
     navBikes: 'Bikes',
     navAccessories: 'Accessories',
     navAdmin: 'Admin',
@@ -311,6 +328,11 @@ export const UI_COPY = {
   },
   ar: {
     navHome: 'الرئيسية',
+    catalogLoading: 'جاري تحميل المنتجات',
+    catalogFailed: 'تعذر تحميل المنتجات. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.',
+    tryAgain: 'حاول مرة أخرى',
+    catalogEmpty: 'منتجات جديدة قريباً',
+    catalogEmptySub: 'تواصل معنا لمعرفة المتوفر في المعرض.',
     navBikes: 'دراجات',
     navAccessories: 'إكسسوارات',
     navAdmin: 'الإدارة',
